@@ -4,6 +4,11 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
 
 permissions:
   contents: write
@@ -27,9 +32,13 @@ jobs:
             archive: zip
 
     runs-on: ${{ matrix.os }}
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -43,24 +52,26 @@ jobs:
         if: matrix.archive == 'tar.gz'
         run: |
           cd target/${{ matrix.target }}/release
-          tar czf ../../../burnish-${{ github.ref_name }}-${{ matrix.target }}.tar.gz burnish
+          tar czf ../../../burnish-${{ env.RELEASE_TAG }}-${{ matrix.target }}.tar.gz burnish
           cd ../../..
 
       - name: Package (windows)
         if: matrix.archive == 'zip'
         shell: pwsh
         run: |
-          Compress-Archive -Path target/${{ matrix.target }}/release/burnish.exe -DestinationPath burnish-${{ github.ref_name }}-${{ matrix.target }}.zip
+          Compress-Archive -Path target/${{ matrix.target }}/release/burnish.exe -DestinationPath burnish-${{ env.RELEASE_TAG }}-${{ matrix.target }}.zip
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: burnish-${{ matrix.target }}
-          path: burnish-${{ github.ref_name }}-${{ matrix.target }}.*
+          path: burnish-${{ env.RELEASE_TAG }}-${{ matrix.target }}.*
 
   release:
     needs: build
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
     steps:
       - name: Download all artifacts
@@ -71,5 +82,6 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
           generate_release_notes: true
           files: burnish-*
