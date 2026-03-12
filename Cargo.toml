@@ -1,0 +1,19 @@
+[package]
+name = "burnish"
+version = "0.1.0"
+edition = "2024"
+authors = ["Andrew Stephens"]
+description = "An LLM-assisted file renaming tool"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/andrewstephens/burnish"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+dirs = "6"
+inquire = "0.9"
+reqwest = { version = "0.13", features = ["json"] }
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
+serde_json = "1"
